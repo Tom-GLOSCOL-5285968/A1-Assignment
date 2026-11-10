@@ -13,6 +13,7 @@ using System.IO;
 using Sirenix.Utilities.Editor;
 using System.Threading;
 using System.Threading.Tasks;
+using UnityEditor.EditorTools;
 
 public class LDD_Main : OdinEditorWindow
 {
@@ -39,6 +40,7 @@ public class LDD_Main : OdinEditorWindow
 
         LDD_UI.Enable();
         SceneView.duringSceneGui += LDD_Builder.OnSceneView;
+        ToolManager.activeToolChanging += LDD_Builder.OnToolWillBeChanged;
         
         
 
@@ -55,7 +57,10 @@ public class LDD_Main : OdinEditorWindow
     protected override void OnDisable()
     {
         FastDictionarySearch.CancelCurrentSearch();
+
         SceneView.duringSceneGui -= LDD_Builder.OnSceneView;
+        ToolManager.activeToolChanging -= LDD_Builder.OnToolWillBeChanged;
+
         //SceneView.duringSceneGui -= LDD_UI.OnSceneGUI;
         base.OnDisable();
     }

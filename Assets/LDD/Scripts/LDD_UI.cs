@@ -138,9 +138,9 @@ public class LDD_UI
 
     private static GUIContent[] icons;
     private static Texture2D[] foldoutIcon;
-
+    
     private static int _toolselectIndex = -1;    
-    private static int ToolselectIndex
+    public static int ToolselectIndex
     {
         set
         {
@@ -231,6 +231,33 @@ public class LDD_UI
             SceneView.RepaintAll();
         }
         //Debug.Log("OnSwitchTab");
+
+        switch(nowIndex)
+        {
+            case 0:
+                if(ToolManager.activeToolType != typeof(PlaceTool)) {
+                    ToolManager.SetActiveTool<PlaceTool>();
+                }
+                
+                break;
+            case 1:
+                if(ToolManager.activeToolType != typeof(MoveTool)) {
+                    ToolManager.SetActiveTool<MoveTool>();
+                }
+                break;
+            case 2:
+                if(ToolManager.activeToolType != typeof(PivotTool)) {
+                    ToolManager.SetActiveTool<PivotTool>();
+                }
+                break;
+            case 3:
+                if(ToolManager.activeToolType != typeof(PaintTool)) {
+                    ToolManager.SetActiveTool<PaintTool>();
+                }
+                break;
+        }
+
+        if(nowIndex == -1 && LDD_Builder.activeToolBefore != null) { ToolManager.SetActiveTool(LDD_Builder.activeToolBefore); }
     }
 
     public static void OnGUI(Rect position)

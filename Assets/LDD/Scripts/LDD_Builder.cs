@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Drawing;
 using UnityEditor;
+using UnityEditor.EditorTools;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 using static Connectivity;
@@ -58,6 +59,15 @@ public class LDD_Builder : Editor
             }
             return _holoMatBlock;
         }
+    }
+
+    public static Type activeToolBefore; //{ get; private set; } = null;
+
+    public static void OnToolWillBeChanged()
+    {
+        if(ToolManager.activeToolType.IsSubclassOf(typeof(LDDTool))) { return; }
+        Debug.Log(ToolManager.activeToolType.Name);
+        activeToolBefore = ToolManager.activeToolType;
     }
 
     public static void OnSceneView(SceneView sceneView)
@@ -221,5 +231,18 @@ public class LDD_Builder : Editor
             return true;
         }
         return false;
+    }
+}
+
+public class LDDTool : EditorTool
+{
+    public override void OnWillBeDeactivated()
+    {
+        //base.OnWillBeDeactivated();
+        if(LDD_Builder.activeToolBefore != null) {
+            ToolManager.SetActiveTool(LDD_Builder.activeToolBefore);
+        }
+        
+        LDD_UI.ToolselectIndex = -1;
     }
 }
