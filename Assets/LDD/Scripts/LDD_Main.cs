@@ -38,6 +38,8 @@ public class LDD_Main : OdinEditorWindow
         if (Pieces.Count == 0) { PopulatePieces(true); }
         else if (Pieces.First().Value.mesh == null) { PopulatePieces(true); }
 
+        LDD_Colors.materialPropBlocks = new LDD_Colors.ColorsCache(LDD_Settings.instance.colorsDef);
+
         LDD_UI.Enable();
         SceneView.duringSceneGui += LDD_Builder.OnSceneView;
         ToolManager.activeToolChanging += LDD_Builder.OnToolWillBeChanged;

@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Xml.Linq;
 using Sirenix.OdinInspector;
+using Unity.VisualScripting;
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "ColorTable", menuName = "Z_LDD/ColorDefinition", order = 200)]
@@ -30,6 +31,8 @@ public class LDD_Colors : SerializedScriptableObject
     }
 
     public class Pallete { public string name; public List<int> pallete; }
+
+    public static ColorsCache materialPropBlocks;
 
     [Button]
     private void DebugStats()
@@ -124,6 +127,53 @@ public class LDD_Colors : SerializedScriptableObject
             colorsDef.Add(id, new ColorDef { color = new Color(r, g, b), name = name });
         }
         */
+
+    }
+
+    public class ColorsCache
+    {
+        private Dictionary<Color32, MaterialPropertyBlock> _cache;
+        private LDD_Colors colorTable;
+
+
+        public ColorsCache(LDD_Colors table)
+        {
+            _cache = new Dictionary<Color32, MaterialPropertyBlock>();
+            colorTable = table;
+        }
+
+        public MaterialPropertyBlock this[Color32 color32]
+        {
+            get
+            {
+                //if(_cache.TryGetValue(color32, out MaterialPropertyBlock propertyBlock)) { return propertyBlock; }
+                if(_cache.ContainsKey(color32)) { return _cache[color32]; }
+
+                _cache[color32] = new MaterialPropertyBlock() {  };
+                _cache[color32].SetColor("_BaseColor", color32);
+
+                Debug.Log("Create Material Block");
+
+                return _cache[color32];
+            }
+        }
+
+        public MaterialPropertyBlock this[int color]
+        {
+            get
+            {
+                if(!colorTable.colorsDef.ContainsKey(color)) { return null; }
+                if(_cache.ContainsKey(colorTable.colorsDef[color].Color)) { return _cache[colorTable.colorsDef[color].Color]; }
+
+                _cache[colorTable.colorsDef[color].Color] = new MaterialPropertyBlock() {  };
+                _cache[colorTable.colorsDef[color].Color].SetColor("_BaseColor", colorTable.colorsDef[color].Color);
+
+                Debug.Log("Create Material Block");
+
+                return _cache[colorTable.colorsDef[color].Color];
+            }
+        }
+
 
     }
 }

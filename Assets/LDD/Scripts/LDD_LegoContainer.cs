@@ -138,7 +138,7 @@ public class LDD_LegoContainer : SerializedMonoBehaviour, IDrawGizmos
         if (isCompacted) return;
         
         // Gather piece data and meshes (ONLY direct piece children)
-        List<CombineInstance> meshes = new List<CombineInstance>();
+        List<(CombineInstance combine, Color32 colors)> meshes = new List<(CombineInstance combine, Color32 colors)>();
         List<CombineInstance> collisionMeshes = new List<CombineInstance>();
 
         compactedPieces.Clear();
@@ -165,7 +165,7 @@ public class LDD_LegoContainer : SerializedMonoBehaviour, IDrawGizmos
                     {
                         mesh = meshFilter.sharedMesh,
                         transform = transform.worldToLocalMatrix * child.localToWorldMatrix
-                    });
+                    }, connectivity.colorID);
 
                     collisionMeshes.Add(new CombineInstance
                     {
@@ -178,6 +178,7 @@ public class LDD_LegoContainer : SerializedMonoBehaviour, IDrawGizmos
                 Matrix4x4 localMatrix = transform.worldToLocalMatrix * child.localToWorldMatrix;
                 compactedPieces.Add(new CompactedPiece(
                     connectivity.pieceID,
+                    connectivity.colorID,
                     localMatrix,
                     connectivity.connections,
                     child.name,
@@ -230,7 +231,7 @@ public class LDD_LegoContainer : SerializedMonoBehaviour, IDrawGizmos
         // Recreate pieces using InstantiatePiece
         foreach (var pieceData in compactedPieces)
         {
-            GameObject piece = LDD_Builder.InstantiatePiece(pieceData.pieceID);
+            GameObject piece = LDD_Builder.InstantiatePiece(pieceData.pieceID, pieceData.colorID);
             piece.name = pieceData.originalName;
             piece.transform.SetParent(transform);
             
@@ -353,6 +354,7 @@ public class LDD_LegoContainer : SerializedMonoBehaviour, IDrawGizmos
     public class CompactedPiece
     {
         public int pieceID;                           // Reference to piece in database
+        public int colorID;
         public Matrix4x4 localMatrix;                 // Transform relative to THIS container
         [OdinSerialize] public List<BaseConnection> connections;      // Deep copy in piece-local space
         public string originalName;                   // For debugging/identification
@@ -362,9 +364,10 @@ public class LDD_LegoContainer : SerializedMonoBehaviour, IDrawGizmos
         public Vector3 boundsMax;
         
         
-        public CompactedPiece(int id, Matrix4x4 matrix, List<BaseConnection> conns, string name, bool active, Vector3 min, Vector3 max)
+        public CompactedPiece(int id, int color, Matrix4x4 matrix, List<BaseConnection> conns, string name, bool active, Vector3 min, Vector3 max)
         {
             pieceID = id;
+            colorID = color;
             localMatrix = matrix;
             connections = new List<BaseConnection>(conns); // Deep copy
             originalName = name;

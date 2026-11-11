@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Drawing;
 using UnityEditor;
 using UnityEditor.EditorTools;
@@ -47,26 +48,12 @@ public class LDD_Builder : Editor
         }
     }
 
-    private static MaterialPropertyBlock _holoMatBlock;
-    public static MaterialPropertyBlock HoloMatBlock
-    {
-        get
-        {
-            if(_holoMatBlock == null)
-            {
-                _holoMatBlock = new MaterialPropertyBlock();
-                _holoMatBlock.SetColor("_BaseColor", Color.red);
-            }
-            return _holoMatBlock;
-        }
-    }
-
     public static Type activeToolBefore; //{ get; private set; } = null;
 
     public static void OnToolWillBeChanged()
     {
-        if(ToolManager.activeToolType.IsSubclassOf(typeof(LDDTool))) { return; }
-        Debug.Log(ToolManager.activeToolType.Name);
+        if(ToolManager.activeToolType != null && ToolManager.activeToolType.IsSubclassOf(typeof(LDDTool))) { return; }
+        Debug.Log(ToolManager.activeToolType);
         activeToolBefore = ToolManager.activeToolType;
     }
 
@@ -95,7 +82,7 @@ public class LDD_Builder : Editor
             
             for (int i = 0; i < draggingPiece.mesh.subMeshCount; i++)
             {
-                Graphics.DrawMesh(draggingPiece.mesh, piecePosition, Quaternion.identity, LegoMaterial, 0, sceneView.camera, i, HoloMatBlock);
+                Graphics.DrawMesh(draggingPiece.mesh, piecePosition, Quaternion.identity, LegoMaterial, 0, sceneView.camera, i, LDD_Colors.materialPropBlocks[LDD_UI.ActiveSwatchColor]);
             }
 
             sceneView.Repaint();
@@ -105,7 +92,7 @@ public class LDD_Builder : Editor
                 DragAndDrop.AcceptDrag();
 
                 // Instantiate object at custom position & rotation
-                GameObject spawnedPiece = InstantiatePiece((int)dragData);
+                GameObject spawnedPiece = InstantiatePiece((int)dragData, LDD_UI.ActiveSwatchColor);
                 spawnedPiece.transform.position = piecePosition;// + Vector3.Lerp(draggingPiece.min, draggingPiece.max, 0.5f);
 
                 // Register Undo step for Editor
@@ -149,7 +136,7 @@ public class LDD_Builder : Editor
     }
 
 
-    public static GameObject InstantiatePiece(int id)
+    public static GameObject InstantiatePiece(int id, int colorID)
     {
         if(!LDD_Main.Instance.Pieces.ContainsKey(id)) { return null; }
 
@@ -160,6 +147,10 @@ public class LDD_Builder : Editor
 
         MeshRenderer meshRenderer = g.AddComponent<MeshRenderer>();
         meshRenderer.sharedMaterial = LegoMaterial;
+
+        meshRenderer.SetPropertyBlock(LDD_Colors.materialPropBlocks[colorID]);
+
+        //meshRenderer.sharedMaterial.SetColor("_BaseColor", LDD_Settings.instance.colorsDef.colorsDef[LDD_UI.ActiveSwatchColor].Color);
 
         MeshCollider meshCollider = g.AddComponent<MeshCollider>();
         meshCollider.sharedMesh = LDD_Main.Instance.Pieces[id].collisionMesh;
@@ -175,6 +166,8 @@ public class LDD_Builder : Editor
         //connectivity.collisionShapes = LDD_Main.Instance.Pieces[id].collisionShapes;
         connectivity.connections = LDD_Main.Instance.Pieces[id].connections;
         foreach(BaseConnection conn in connectivity.connections) { conn.active = true; }
+
+        connectivity.colorID = colorID;
 
         
 
@@ -240,7 +233,9 @@ public class LDDTool : EditorTool
     {
         //base.OnWillBeDeactivated();
         if(LDD_Builder.activeToolBefore != null) {
-            ToolManager.SetActiveTool(LDD_Builder.activeToolBefore);
+            //ToolManager.SetActiveTool(LDD_Builder.activeToolBefore);
+            Debug.Log("Seting active tool: " + LDD_Builder.activeToolBefore.Name);
+            Task.Run(async () => { await Task.Yield(); ToolManager.SetActiveTool(LDD_Builder.activeToolBefore); ToolManager.RefreshAvailableTools(); });
         }
         
         LDD_UI.ToolselectIndex = -1;

@@ -152,6 +152,8 @@ public class LDD_UI
             return _toolselectIndex;
         }
     }
+
+    public static int ActiveSwatchColor => _firstSwatchSelected ? _firstSwatchColor : _secondSwatchColor;
     
     private static string hoveredPiecePath = "";
     private static int toolbarButtonsCount = 4;
@@ -257,7 +259,7 @@ public class LDD_UI
                 break;
         }
 
-        if(nowIndex == -1 && LDD_Builder.activeToolBefore != null) { ToolManager.SetActiveTool(LDD_Builder.activeToolBefore); }
+        if(nowIndex == -1 && LDD_Builder.activeToolBefore != null) { Debug.Log("Seting active tool: " + LDD_Builder.activeToolBefore.Name); Task.Run(async () => { await Task.Yield(); ToolManager.SetActiveTool(LDD_Builder.activeToolBefore); }); ToolManager.RefreshAvailableTools(); }
     }
 
     public static void OnGUI(Rect position)

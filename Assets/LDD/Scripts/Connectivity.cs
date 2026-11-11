@@ -16,6 +16,7 @@ public class Connectivity : SerializedMonoBehaviour, Drawing.IDrawGizmos
     [ListDrawerSettings(ShowIndexLabels = true, ListElementLabelName = "GetConnectionName")]
     public List<BaseConnection> connections = new List<BaseConnection>();
     public int pieceID;
+    public int colorID;
 
     public Vector3 boundsMin;
     public Vector3 boundsMax;
