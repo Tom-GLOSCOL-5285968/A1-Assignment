@@ -3,7 +3,8 @@
 --- !u!78 &1
 TagManager:
   serializedVersion: 3
-  tags: []
+  tags:
+  - MainCam
   layers:
   - Default
   - TransparentFX
@@ -12,9 +13,9 @@ TagManager:
   - Water
   - UI
   - OverlayUI
-  - 
-  - 
-  - 
+  - PlaceMachines
+  - Machine
+  - Transport
   - 
   - 
   - 
@@ -40,6 +41,9 @@ TagManager:
   m_SortingLayers:
   - name: Default
     uniqueID: 0
+    locked: 0
+  - name: OverlayUIBG
+    uniqueID: 1515046159
     locked: 0
   m_RenderingLayers:
   - Default

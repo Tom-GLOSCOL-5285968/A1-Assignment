@@ -24,23 +24,39 @@ public class CameraRig : MonoBehaviour
     private Vector2 previousNormalizedCursor;
     private float panDepth;
 
+    private static Camera _cam;
+    public static Camera cam
+    {
+        get
+        {
+            if(_cam == null)
+            {
+                _cam = GameObject.FindGameObjectWithTag("MainCam").GetComponent<Camera>();
+            }
 
-    private Camera cam;
+            return _cam;
+        }
+    }
 
 
     void Awake()
     {
-        cam = GetComponentInChildren<Camera>();
+        _cam = GetComponentInChildren<Camera>();
         CurrentCameraState = rigTransforms.Keys.ToArray()[0];
         plane = new Plane(Vector3.up, Vector3.zero);
     }
+
+    bool wasCancelled;
 
     void Update()
     {
         if(CurrentCameraState != "PlayMode") { return; }
 
+
         if(Input.GetMouseButtonDown(0))
         {
+            if(UIOverlayManager.isMouseOverUI || UIOverlayManager.isDragging) { wasCancelled = true; return; }
+
             previousNormalizedCursor = GetNormalizedScreenCursor();
 
             if(Physics.Raycast(cam.ScreenPointToRay(Input.mousePosition), out RaycastHit hit, 1000f, hitMask))
@@ -53,8 +69,10 @@ public class CameraRig : MonoBehaviour
             }
         }
 
-        if(Input.GetMouseButton(0))
+        if(Input.GetMouseButton(0) && !wasCancelled)
         {
+            if(UIOverlayManager.isMouseOverUI || UIOverlayManager.isDragging) { wasCancelled = true; return; }
+
             Vector2 normalizedCursor = GetNormalizedScreenCursor();
             Vector2 screenTravel = normalizedCursor - previousNormalizedCursor;
 
@@ -67,10 +85,12 @@ public class CameraRig : MonoBehaviour
             MakeInBounds();
         }
 
+        if(Input.GetMouseButtonUp(0) && wasCancelled) { wasCancelled = false; }
+
         //Debug.Log(Input.mouseScrollDelta);
         
         float mouseScroll = Input.mouseScrollDelta.y;
-        if(mouseScroll > 0 || mouseScroll < 0) {
+        if(mouseScroll > 0 || mouseScroll < 0 && !(UIOverlayManager.isMouseOverUI || UIOverlayManager.isDragging)) {
             
             if(!Physics.Raycast(cam.ScreenPointToRay(Input.mousePosition), out RaycastHit hit1, 500, hitMask)) { return; }
             Vector3 projHitBefore = Vector3.ProjectOnPlane(hit1.point, Vector3.up);

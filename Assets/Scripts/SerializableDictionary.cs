@@ -3,7 +3,9 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.Serialization;
+#if UNITY_EDITOR
 using UnityEditor;
+#endif
 using UnityEngine;
 
 public abstract class SerializableDictionaryBase
@@ -447,6 +449,7 @@ public abstract class SerializableHashSet<T> : SerializableHashSetBase, ISet<T>,
     #endregion
 }
 
+#if UNITY_EDITOR
 [CustomPropertyDrawer(typeof(SerializableDictionaryBase), true)]
 #if NET_4_6 || NET_STANDARD_2_0
 [CustomPropertyDrawer(typeof(SerializableHashSetBase), true)]
@@ -1048,3 +1051,4 @@ public class SerializableDictionaryStoragePropertyDrawer : PropertyDrawer
 		return EditorGUI.GetPropertyHeight(property);
 	}
 }
+#endif

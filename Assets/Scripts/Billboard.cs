@@ -1,91 +1,101 @@
+using System.Collections;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class Billboard : MonoBehaviour
 {
-    public Transform cameraTransform;
-    public Camera cam;
+    public float fadeTransition;
+    public float hoverDistance;
+    public float cameraMaxDistance;
+    public bool manualActivation;
+    public AnimationCurve lerpCurve;
 
-    public float fadeDistMin;
-    public float fadeDistMax;
-
-    public float minRadius;
-    public float maxRadius;
-
-    public float alpha;
+    private Plane castPlane;
+    private IEnumerator lerpCoroutine;
+    private Graphic[] fadeGraphics;
 
     void Awake()
     {
-        
+        //p1 looks to p2
+        castPlane = new Plane(-CameraRig.cam.transform.forward, transform.position);
+        fadeGraphics = GetComponentsInChildren<Graphic>();
+
+        for (int i = 0; i < fadeGraphics.Length; i++)
+        {
+            fadeGraphics[i].color = new Color(fadeGraphics[i].color.r, fadeGraphics[i].color.g, fadeGraphics[i].color.b, 0);
+        }
     }
 
     public void Update()
     {
-        transform.rotation = cameraTransform.rotation;
+        transform.rotation = CameraRig.cam.transform.rotation;
 
-        float dist = Vector3.Distance(transform.position, cameraTransform.position);
-        if(dist >= fadeDistMax) { return; }
+        if(UIOverlayManager.isDragging) { ChangeState(false); return; }
 
-        Ray ray = cam.ScreenPointToRay(Input.mousePosition);
+        float distCameraDepth = Vector3.Distance(transform.position, CameraRig.cam.transform.position);
+        if(distCameraDepth >= cameraMaxDistance) { ChangeState(false); return; }
 
-        if(Physics.Raycast(ray, out RaycastHit hit1, fadeDistMax) && IsInsideSphere(minRadius, hit1.point))
+        castPlane.SetNormalAndPosition(CameraRig.cam.transform.forward, transform.position);
+
+        Ray ray = CameraRig.cam.ScreenPointToRay(Input.mousePosition);
+
+        if(castPlane.Raycast(ray, out float enter))
         {
+            
+            Vector3 hitPoint = ray.origin + (ray.direction * enter);
 
-
-            if(Physics.Raycast(ray, out RaycastHit hit2, fadeDistMax) && IsInsideSphere(maxRadius, hit2.point))
-            {
-                alpha = 1;
-            }
-            else
-            {
-                
-                // 0 - 1 for sphere fade
-                float fadeDist = ((Vector3.Distance(transform.position, hit1.point) + minRadius) / maxRadius) - minRadius;
-                
-                Debug.Log("Fade=" + fadeDist);
-
-                alpha = fadeDist;
-            }
-
-            /*
-            if(dist > fadeDistMin && dist < fadeDistMax)
-            {
-                float fadeDist = (dist - fadeDistMin) / (fadeDistMax - fadeDistMin);
-                // 0 - 1 apply to alpha
-
-                alpha *= fadeDist;
-            }
-            */
-
-
+            float dist = Vector3.Distance(transform.position, hitPoint);
+            if(!manualActivation) { ChangeState(dist <= hoverDistance); }
+            else if(!(dist <= hoverDistance) && manualActivation) { ChangeState(false); }
         }
-        else
-        {
 
-            alpha = 0;
+    }
+
+    public void RecalcFadeImgs()
+    {
+        fadeGraphics = GetComponentsInChildren<Graphic>();
+
+        for (int i = 0; i < fadeGraphics.Length; i++)
+        {
+            fadeGraphics[i].color = new Color(fadeGraphics[i].color.r, fadeGraphics[i].color.g, fadeGraphics[i].color.b, 0);
         }
     }
 
-
-    void OnDrawGizmosSelected()
+    private bool _state;
+    public void ChangeState(bool state)
     {
-        Gizmos.color = Color.green;
-        Gizmos.DrawWireSphere(transform.position, minRadius);
-        Gizmos.DrawWireSphere(transform.position, maxRadius);
+        if(state == _state) { return; }
+        _state = state;
+
+        if(lerpCoroutine != null) { StopCoroutine(lerpCoroutine); }
+
+        lerpCoroutine = LerpTransformWithCurve(lerpCurve, fadeGraphics, state ? 1 : 0, fadeTransition);
+        StartCoroutine(lerpCoroutine);
     }
 
-    bool IsInsideSphere(float radius, Vector3 point)
+    private IEnumerator LerpTransformWithCurve(AnimationCurve curve, Graphic[] graphics, float alpha, float duration)
     {
-        /*
-        float radius = sphereCollider.radius;
-        
-        Vector3 scale = sphereCollider.transform.lossyScale;
-        radius *= Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z));
+        Color[] colors = graphics.Select(img => img.color).ToArray();
+        Color[] endColors = graphics.Select(img => new Color(img.color.r, img.color.g, img.color.b, alpha)).ToArray();
+        //Color color = new Color(1, 1, 1, alpha);
 
-        Vector3 d = point - sphereCollider.bounds.center;
-        return d.sqrMagnitude <= radius * radius;
-        */
-        return Vector3.Distance(transform.position, point) <= radius;
+        float t = 0f;
+        while (t <= duration)
+        {
+            t += Time.deltaTime;
+            float percent = curve.Evaluate(Mathf.Clamp01(t / duration));
+
+            for (int i = 0; i < graphics.Length; i++)
+            {
+                graphics[i].color = Color.Lerp(colors[i], endColors[i], percent);
+            }
+            
+            yield return null;
+        }
+
+        lerpCoroutine = null;
     }
 
 }
